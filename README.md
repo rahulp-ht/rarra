@@ -2,14 +2,14 @@
 
 Taskboard is a single-user task tracker. The browser can add, edit, search, filter, complete, reopen, and delete tasks. Nginx serves the frontend and proxies API requests to Flask. The API persists tasks in PostgreSQL.
 
-Argo CD reconciles the application and monitoring manifests from Git. Prometheus scrapes the API and kubelet resource metrics, Alloy sends taskboard pod logs to Loki, and Grafana provisions both data sources and a dashboard. The services are exposed locally through port-forwarding.
+Argo CD reconciles the application and monitoring manifests from Git. Prometheus scrapes the API and kubelet resource metrics, Alloy sends taskboard pod logs to Loki, and Grafana provisions both data sources and a dashboard. Alertmanager groups and displays firing Prometheus alerts. The services are exposed locally through port-forwarding.
 
 | Directory | Contents |
 | --- | --- |
 | `app/web` | HTML, CSS, JavaScript, and Nginx image |
 | `app/api` | Flask API, Prometheus instrumentation, and API image |
 | `deploy/app` | Web, API, PostgreSQL, and SQL initialization |
-| `deploy/monitoring` | Prometheus, Grafana, Loki, Alloy, and dashboard |
+| `deploy/monitoring` | Prometheus, Alertmanager, Grafana, Loki, Alloy, and dashboard |
 | `deploy/bootstrap` | Namespaces, pinned Argo CD installation, and Argo CD Applications |
 
 ## Run on Minikube
@@ -69,7 +69,7 @@ Wait for both Applications to report `Synced` and `Healthy`. On the first sync, 
 
 ### 4. Open and verify the stack
 
-Start all four port-forwards from the repo root after the services are healthy. Stop any manual forwards using ports 4080–4083 first.
+Start all five port-forwards from the repo root after the services are healthy. Stop any manual forwards using ports 4080–4084 first.
 
 ```bash
 ./scripts/port-forwards.sh start
@@ -87,6 +87,7 @@ The commands in the table are an alternative if you want to forward one service 
 | Argo CD | `kubectl --context=lab -n argocd port-forward svc/argocd-server 4081:443` | https://localhost:4081 |
 | Grafana | `kubectl --context=lab -n monitoring port-forward svc/grafana 4082:3000` | http://localhost:4082 |
 | Prometheus | `kubectl --context=lab -n monitoring port-forward svc/prometheus 4083:9090` | http://localhost:4083/targets |
+| Alertmanager | `kubectl --context=lab -n monitoring port-forward svc/alertmanager 4084:9093` | http://localhost:4084 |
 
 - **Taskboard.** Add a task, edit its title, mark it complete, and refresh to verify persistence. Use the status filter to find it, then reopen and delete it. `GET /api/tasks` returns the stored tasks as JSON.
 - **Argo CD.** Sign in as `admin`. The initial password is in the `argocd-initial-admin-secret`: `kubectl --context=lab -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`. The local HTTPS endpoint uses a self-signed certificate.
@@ -112,6 +113,18 @@ sum by (status) (
 ```
 
 Wait for the next 15-second scrape after sending requests. To exclude simulated traffic from your regular API queries, use the label matcher `route!="/api/practice/status"`.
+
+## Practice alerting
+
+Prometheus evaluates the rules in `deploy/monitoring/alert-rules.yml` every 15 seconds. It sends firing alerts to Alertmanager, which groups them by alert name. The lab’s receiver displays alerts in the Alertmanager UI. It has no external notification destination. Silences and notification state use the Alertmanager PVC.
+
+| Alert | Condition |
+| --- | --- |
+| `TaskboardApiDown` | Prometheus cannot scrape any Taskboard API pod for one minute. |
+| `TaskboardDatabaseUnavailable` | The API reports failed PostgreSQL connectivity for one minute. |
+| `TaskboardPracticeErrors` | Prometheus estimates at least three practice-route 5xx responses in two minutes. |
+
+After Argo CD syncs the monitoring Application, run `./scripts/port-forwards.sh start` to add the Alertmanager forward. Open http://localhost:4083/alerts and http://localhost:4084. Confirm the Taskboard API scrape is up and has had time to collect several samples, then send five **500** responses in quick succession from **HTTP status practice** at http://localhost:4080. Allow about 30 seconds for scraping and rule evaluation. Look for `TaskboardPracticeErrors` in both UIs. The alert resolves as the requests age out of the two-minute window.
 
 ## Follow a request in Grafana
 
@@ -153,4 +166,4 @@ Once the image references point to Docker Hub, Minikube pulls them during a roll
 2. Set the web image's `newTag` to `v4` in `deploy/app/kustomization.yaml`, then commit and push both changes. Watch Argo CD roll out the new image.
 3. Practice self-healing by changing the web Deployment replica count directly in the cluster. Argo CD should restore the value from Git. Revert the image-tag commit to practice rolling back through Git.
 
-For API changes, follow the same build-and-tag workflow with `taskboard-api`. Keep the previous images in Minikube for rollbacks. PostgreSQL, Prometheus, Loki, and Grafana keep data on persistent volume claims. PostgreSQL runs `01-tasks.sql` on first initialization of an empty data directory. Apply future schema changes as migrations for existing databases.
+For API changes, follow the same build-and-tag workflow with `taskboard-api`. Keep the previous images in Minikube for rollbacks. PostgreSQL, Prometheus, Alertmanager, Loki, and Grafana keep data on persistent volume claims. PostgreSQL runs `01-tasks.sql` on first initialization of an empty data directory. Apply future schema changes as migrations for existing databases.

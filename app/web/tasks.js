@@ -1,3 +1,26 @@
+const themeToggle = document.querySelector("#theme-toggle");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+const page = document.documentElement;
+
+function syncThemeToggle() {
+  const theme = page.dataset.theme || (systemTheme.matches ? "dark" : "light");
+  themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+}
+
+systemTheme.addEventListener("change", syncThemeToggle);
+themeToggle.addEventListener("click", () => {
+  const theme = themeToggle.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+  page.dataset.theme = theme;
+  try {
+    localStorage.setItem("taskboard-theme", theme);
+  } catch {
+    // The theme still applies for the current page.
+  }
+  syncThemeToggle();
+});
+syncThemeToggle();
+themeToggle.hidden = false;
+
 const form = document.querySelector("#create-task");
 const title = document.querySelector("#title");
 const add = form.querySelector("button");
