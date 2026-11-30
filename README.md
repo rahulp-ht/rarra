@@ -116,7 +116,21 @@ Wait for the next 15-second scrape after sending requests. To exclude simulated 
 
 ## Practice alerting
 
-Prometheus evaluates the rules in `deploy/monitoring/alert-rules.yml` every 15 seconds. It sends firing alerts to Alertmanager, which groups them by alert name. The lab’s receiver displays alerts in the Alertmanager UI. It has no external notification destination. Silences and notification state use the Alertmanager PVC.
+Prometheus evaluates the rules in `deploy/monitoring/alert-rules.yml` every 15 seconds. Alertmanager groups them by alert name, displays them in its UI, and sends firing and resolved notifications to the channel selected when creating the Slack Incoming Webhook. Silences and notification state use the Alertmanager PVC.
+
+Create the webhook Secret before Argo CD syncs the Slack configuration. Paste the URL at the hidden Bash prompt. The same commands can update the Secret when you rotate the webhook.
+
+```bash
+read -rsp 'Slack webhook URL: ' slack_webhook
+printf '\n'
+if [[ -n "$slack_webhook" ]]; then
+  printf '%s' "$slack_webhook" |
+    kubectl --context=lab -n monitoring create secret generic alertmanager-slack \
+      --from-file=webhook-url=/dev/stdin --dry-run=client -o yaml |
+    kubectl --context=lab -n monitoring apply --server-side -f -
+fi
+unset slack_webhook
+```
 
 | Alert | Condition |
 | --- | --- |
@@ -124,7 +138,7 @@ Prometheus evaluates the rules in `deploy/monitoring/alert-rules.yml` every 15 s
 | `TaskboardDatabaseUnavailable` | The API reports failed PostgreSQL connectivity for one minute. |
 | `TaskboardPracticeErrors` | Prometheus estimates at least three practice-route 5xx responses in two minutes. |
 
-After Argo CD syncs the monitoring Application, run `./scripts/port-forwards.sh start` to add the Alertmanager forward. Open http://localhost:4083/alerts and http://localhost:4084. Confirm the Taskboard API scrape is up and has had time to collect several samples, then send five **500** responses in quick succession from **HTTP status practice** at http://localhost:4080. Allow about 30 seconds for scraping and rule evaluation. Look for `TaskboardPracticeErrors` in both UIs. The alert resolves as the requests age out of the two-minute window.
+After Argo CD syncs the monitoring Application, run `./scripts/port-forwards.sh start` to add the Alertmanager forward. Open http://localhost:4083/alerts and http://localhost:4084. Confirm the Taskboard API scrape is up and has had time to collect several samples, then send five **500** responses in quick succession from **HTTP status practice** at http://localhost:4080. Look for `TaskboardPracticeErrors` in both UIs and in Slack. Allow for the next scrape, rule evaluation, and the 10-second Alertmanager group wait. The alert resolves as the requests age out of the two-minute window.
 
 ## Follow a request in Grafana
 

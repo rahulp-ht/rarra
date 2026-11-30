@@ -78,6 +78,9 @@ spec:
               readOnly: true
             - name: data
               mountPath: /alertmanager
+            - name: slack-webhook
+              mountPath: /var/run/alertmanager/slack
+              readOnly: true
       volumes:
         - name: config
           configMap:
@@ -85,3 +88,9 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: alertmanager-data
+        - name: slack-webhook
+          secret:
+            secretName: alertmanager-slack
+            items:
+              - key: webhook-url
+                path: webhook-url
