@@ -1,0 +1,26 @@
+groups:
+  - name: taskboard
+    rules:
+      - alert: TaskboardApiDown
+        expr: (max(up{job="taskboard-api"}) or vector(0)) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot scrape any Taskboard API pod.
+      - alert: TaskboardDatabaseUnavailable
+        expr: max(taskboard_database_up{job="taskboard-api"}) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Taskboard cannot query PostgreSQL.
+      - alert: TaskboardPracticeErrors
+        expr: |
+          sum(increase(taskboard_http_requests_total{
+            job="taskboard-api", route="/api/practice/status", status=~"5.."
+          }[2m])) >= 3
+        labels:
+          severity: info
+        annotations:
+          summary: Taskboard generated at least three estimated practice 5xx responses in two minutes.

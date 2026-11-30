@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102a25">
   <title>Taskboard</title>
+  <script>
+    try {
+      const theme = localStorage.getItem("taskboard-theme");
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+    } catch {
+      // The system theme still applies if browser storage is unavailable.
+    }
+  </script>
   <link rel="stylesheet" href="/style.css?v=__STYLE_HASH__">
   <script type="module" src="/tasks.js?v=__SCRIPT_HASH__"></script>
 </head>
@@ -12,7 +20,10 @@
   <div class="topbar">
     <div class="topbar-inner">
       <span class="brand"><span class="brand-mark" aria-hidden="true">✓</span> Taskboard</span>
-      <button id="refresh" class="button secondary refresh" type="button" disabled>Refresh tasks</button>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="button secondary topbar-button" type="button" aria-pressed="false" hidden>Dark mode</button>
+        <button id="refresh" class="button secondary topbar-button" type="button" disabled>Refresh tasks</button>
+      </div>
     </div>
   </div>
   <main>

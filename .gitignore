@@ -1,0 +1,15 @@
+# Python bytecode, caches, and virtual environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+/.aws/
+
+# Local logs
+*.log

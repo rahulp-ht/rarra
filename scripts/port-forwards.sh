@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-services=(taskboard argocd grafana prometheus)
-namespaces=(taskboard argocd monitoring monitoring)
-targets=(web argocd-server grafana prometheus)
-ports=(4080:8080 4081:443 4082:3000 4083:9090)
-urls=(http://localhost:4080 https://localhost:4081 http://localhost:4082 http://localhost:4083/targets)
+services=(taskboard argocd grafana prometheus alertmanager)
+namespaces=(taskboard argocd monitoring monitoring monitoring)
+targets=(web argocd-server grafana prometheus alertmanager)
+ports=(4080:8080 4081:443 4082:3000 4083:9090 4084:9093)
+urls=(http://localhost:4080 https://localhost:4081 http://localhost:4082 http://localhost:4083/targets http://localhost:4084)
 
 case "${1:-}" in
   start|stop|status) action=$1 ;;
