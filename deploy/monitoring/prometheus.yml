@@ -17,6 +17,9 @@ scrape_configs:
   - job_name: prometheus
     static_configs:
       - targets: [localhost:9090]
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: [kube-state-metrics.monitoring.svc:8080]
   - job_name: kubelet-resource
     scheme: https
     metrics_path: /metrics/resource

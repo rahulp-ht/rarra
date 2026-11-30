@@ -140,6 +140,15 @@ unset slack_webhook
 
 After Argo CD syncs the monitoring Application, run `./scripts/port-forwards.sh start` to add the Alertmanager forward. Open http://localhost:4083/alerts and http://localhost:4084. Confirm the Taskboard API scrape is up and has had time to collect several samples, then send five **500** responses in quick succession from **HTTP status practice** at http://localhost:4080. Look for `TaskboardPracticeErrors` in both UIs and in Slack. Allow for the next scrape, rule evaluation, and the 10-second Alertmanager group wait. The alert resolves as the requests age out of the two-minute window.
 
+## Check unavailable replicas and restarts
+
+After the monitoring Application syncs, confirm that `kube-state-metrics` is **UP** at http://localhost:4083/targets. It reads pod and Deployment state in the `taskboard` namespace.
+
+- `TaskboardReplicasUnavailable` fires if the API or web Deployment has fewer available replicas than desired for one minute, even if another replica keeps serving traffic.
+- `TaskboardContainerRestarted` fires when Prometheus sees an increase in a Taskboard container’s restart counter over five minutes. The Slack message includes the pod and container names.
+
+A replacement pod starts its own restart counter. A quick replacement can finish before the replica alert’s one-minute threshold. Scaling a Deployment changes its desired count, so it does not simulate an unavailable replica for this rule.
+
 ## Follow a request in Grafana
 
 Create, rename, and complete a task, then open the **Taskboard** dashboard. Allow a few 15-second Prometheus scrapes for rate panels. Task actions count committed changes. PostgreSQL task totals reflect the latest successful inventory query. Search and filters run in the browser.
