@@ -10,9 +10,9 @@ configMapGenerator:
   - 01-tasks.sql
   name: postgres-init
 images:
-- digest: sha256:0338af22737f026661f73011896ae2bcdcae0e91d503cf9ec83666e2bf7e741e
+- digest: sha256:68aa12fbfc9748c147ff284c2a8a546276a38f33fc76d5fa71bfff1887899e37
   name: taskboard-api
   newName: docker.io/rahulpht/taskboard-api
-- digest: sha256:298d86ab2156ddb5e4001cd4fbf6cf16699f1c8387b73be7dbe133651f2dbed2
+- digest: sha256:bbc1e2429ff02e39a95fc13bfb6ccc499e2961af23a6a4322af3043bc4e67247
   name: taskboard-web
   newName: docker.io/rahulpht/taskboard-web
