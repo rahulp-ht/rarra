@@ -24,3 +24,12 @@ groups:
           severity: info
         annotations:
           summary: Taskboard generated at least three estimated practice 5xx responses in two minutes.
+      - alert: TaskboardPracticeErrors
+              expr: |
+                sum(increase(taskboard_http_requests_total{
+                  job="taskboard-api", route="/api/practice/status", status=~"4.."
+                }[2m])) >= 3
+              labels:
+                severity: info
+              annotations:
+                summary: Taskboard generated at least three estimated practice 4xx responses in two minutes.
