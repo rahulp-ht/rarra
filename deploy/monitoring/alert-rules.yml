@@ -33,3 +33,28 @@ groups:
           severity: info
         annotations:
           summary: Taskboard generated at least three estimated practice 4xx responses in two minutes.
+  - name: taskboard-workloads
+    rules:
+      - alert: TaskboardReplicasUnavailable
+        expr: |
+          kube_deployment_status_replicas_available{
+            job="kube-state-metrics", namespace="taskboard", deployment=~"api|web"
+          }
+          < on (namespace, deployment)
+          kube_deployment_spec_replicas{
+            job="kube-state-metrics", namespace="taskboard", deployment=~"api|web"
+          }
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Taskboard {{ $labels.deployment }} has fewer available replicas than desired.'
+      - alert: TaskboardContainerRestarted
+        expr: |
+          increase(kube_pod_container_status_restarts_total{
+            job="kube-state-metrics", namespace="taskboard"
+          }[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Container {{ $labels.container }} restarted in Taskboard pod {{ $labels.pod }}.'
